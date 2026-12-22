@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Насколько хорошо Максим знает Эльвину?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font: 'Nunito', 'Rubik', 'Segoe UI', system-ui, sans-serif;
+
+      /* Kenney UI pack */
+      --ui-blue:   url('kenney_ui-pack/PNG/Blue/Double/button_rectangle_depth_gloss.png');
+      --ui-green:  url('kenney_ui-pack/PNG/Green/Double/button_rectangle_depth_gloss.png');
+      --ui-red:    url('kenney_ui-pack/PNG/Red/Double/button_rectangle_depth_gloss.png');
+      --ui-yellow: url('kenney_ui-pack/PNG/Yellow/Double/button_rectangle_depth_gloss.png');
+      --panel-blue:   url('kenney_ui-pack/PNG/Blue/Double/button_rectangle_depth_border.png');
+      --panel-yellow: url('kenney_ui-pack/PNG/Yellow/Double/button_rectangle_depth_border.png');
+
+      /* Emotes (Kenney emotes-pack) */
+      --emote-heart:      url('kenney_emotes-pack/PNG/Vector/Style 8/emote_heart.png');
+      --emote-heart-card: url('kenney_emotes-pack/PNG/Vector/Style 1/emote_heart.png');
+
+      /* Расстояние между героями: 0 = далеко, 1 = вплотную */
+      --closeness: 0;
+      --far: min(34vw, 300px);
+      --near: max(52px, min(8vw, 80px));
+      --sep: calc(var(--far) - (var(--far) - var(--near)) * var(--closeness));
+      --pet-size: clamp(96px, 15vw, 168px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font);
+      color: #173d55;
+      background: #d5edf7;
+      user-select: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(8px, 1.5vh, 18px) clamp(8px, 2vw, 24px);
+      overflow: hidden;
+    }
+
+    /* ============ ФОН ============ */
+    .bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .bg-scene {
+      position: absolute; inset: -2%;
+      background: url('Samples/colored_talltrees.png') center 62% / cover no-repeat;
+      filter: saturate(1.06);
+    }
+    .bg-wash {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse at 50% 22%, rgba(255,255,255,.42), rgba(255,255,255,0) 60%),
+        linear-gradient(180deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 45%, rgba(18,74,58,.10) 100%);
+    }
+    .bg-sun {
+      position: absolute; top: 3%; right: 6%;
+      width: clamp(42px, 7vw, 82px); height: clamp(42px, 7vw, 82px);
+      background: url('PNG/sun.png') center / contain no-repeat;
+      opacity: .92;
+      animation: sunPulse 6s ease-in-out infinite;
+    }
+    .cloud {
+      position: absolute;
+      opacity: .85;
+      filter: drop-shadow(0 6px 10px rgba(78,130,155,.14));
+      will-change: transform;
+    }
+    .cloud.c1 { width: clamp(90px, 15vw, 180px); top: 7%;  left: -20%; animation: drift 42s linear infinite; }
+    .cloud.c2 { width: clamp(70px, 11vw, 140px); top: 19%; left: -20%; animation: drift 56s linear infinite -18s; }
+    .cloud.c3 { width: clamp(100px, 17vw, 200px); top: 12%; left: -25%; animation: drift 68s linear infinite -40s; }
+    @keyframes drift {
+      from { transform: translateX(0); }
+      to   { transform: translateX(150vw); }
+    }
+    @keyframes sunPulse {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      50%      { transform: scale(1.06) rotate(8deg); }
+    }
+
+    /* ============ ВЕРХНЯЯ ПАНЕЛЬ ============ */
+    .hud {
+      position: relative; z-index: 5;
+      width: 100%; flex: 0 0 auto;
+      display: flex; flex-direction: column; align-items: center;
+      gap: clamp(4px, 1vh, 10px);
+    }
+    .hidden { display: none !important; }
+
+    .progress-wrap {
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+    }
+    .progress-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 4px 18px;
+      background: rgba(255,255,255,.94);
+      border: 3px solid #36bdf7;
+      border-radius: 999px;
+      box-shadow: 0 4px 0 #167da8, 0 8px 16px rgba(20,90,125,.18);
+      font-weight: 900;
+      font-size: clamp(14px, 2.1vw, 19px);
+      color: #124862;
+      letter-spacing: .01em;
+    }
+    .progress-pill img { width: 20px; height: 24px; object-fit: contain; }
+    .progress-track {
+      width: min(320px, 62vw); height: 13px;
+      border-radius: 999px; overflow: hidden;
+      background: url('kenney_ui-pack/PNG/Blue/Double/slide_horizontal_grey.png') center / 100% 100% no-repeat;
+      box-shadow: 0 3px 0 rgba(22,125,168,.35);
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: url('kenney_ui-pack/PNG/Green/Double/slide_horizontal_color_section.png') center / 100% 100% no-repeat;
+      transition: width .55s cubic-bezier(.34,1.4,.64,1);
+    }
+
+    .title-card {
+      position: relative;
+      max-width: min(720px, 96vw);
+      padding: 4px 10px;
+      border-style: solid; border-width: 14px;
+      border-image-source: var(--panel-yellow);
+      border-image-slice: 28 fill;
+      border-image-width: 14px;
+      border-image-repeat: stretch;
+      filter: drop-shadow(0 8px 14px rgba(35,95,120,.22));
+      text-align: center;
+    }
+    .title-card h1 {
+      margin: 2px 0 4px;
+      font-size: clamp(19px, 3.6vw, 34px);
+      font-weight: 900;
+      line-height: 1.15;
+      color: #123e58;
+    }
+    .title-heart {
+      position: absolute; top: -18px; right: -14px;
+      width: clamp(30px, 5vw, 46px); height: clamp(30px, 5vw, 46px);
+      background: var(--emote-heart-card) center / contain no-repeat;
+      transform: rotate(14deg);
+      animation: heartBounce 2.2s ease-in-out infinite;
+    }
+
+    /* ============ СЦЕНА С ПЕРСОНАЖАМИ ============ */
+    .stage {
+      position: relative;
+      z-index: 3;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      max-width: 980px;
+    }
+    .ground-shadow {
+      position: absolute; bottom: 2%; left: 50%; transform: translateX(-50%);
+      width: min(72%, 620px); height: 22px;
+      background: radial-gradient(ellipse, rgba(24,93,62,.24), rgba(24,93,62,0) 70%);
+    }
+
+    .character {
+      position: absolute;
+      bottom: 4%;
+      width: var(--pet-size);
+      display: flex; flex-direction: column; align-items: center;
+      transition: left .85s cubic-bezier(.34,1.4,.64,1), right .85s cubic-bezier(.34,1.4,.64,1);
+    }
+    .character.elvira {
+      left: calc(50% - var(--sep));
+      transform: translateX(-50%);
+    }
+    .character.maxim {
+      right: calc(50% - var(--sep));
+      transform: translateX(50%);
+    }
+
+    .name-plate {
+      position: relative; z-index: 2;
+      padding: 3px 14px;
+      border-radius: 999px;
+      background: #fff;
+      font-size: clamp(13px, 2vw, 18px);
+      font-weight: 900;
+      line-height: 1.2;
+      white-space: nowrap;
+      box-shadow: 0 4px 0 rgba(0,0,0,.12), 0 6px 12px rgba(19,80,105,.15);
+    }
+    .elvira .name-plate { color: #c23268; border: 3px solid #ff7fa9; }
+    .maxim  .name-plate { color: #146996; border: 3px solid #36bdf7; }
+
+    .emote-anchor {
+      position: absolute; top: -54px; left: 50%;
+      width: 54px; height: 54px;
+      transform: translateX(-50%) scale(0);
+      opacity: 0;
+      pointer-events: none;
+      background: center / contain no-repeat;
+      filter: drop-shadow(0 5px 8px rgba(20,60,80,.25));
+    }
+    .emote-anchor.show {
+      animation: emotePop 1.6s cubic-bezier(.2,1.6,.4,1) forwards;
+    }
+
+    .char-bob { animation: idleBob 3.1s ease-in-out infinite; }
+    .maxim .char-bob { animation-delay: -1.4s; }
+    @keyframes idleBob {
+      0%, 100% { transform: translateY(0) rotate(-1.6deg); }
+      50%      { transform: translateY(-7px) rotate(1.6deg); }
+    }
+
+    .char-jump { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; }
+    .char-jump.jump { animation: happyJump .78s cubic-bezier(.28,1.5,.5,1); }
+    @keyframes happyJump {
+      0%   { transform: translateY(0) scale(1); }
+      30%  { transform: translateY(-30px) scale(1.07, .95); }
+      58%  { transform: translateY(-8px) scale(.96, 1.04); }
+      78%  { transform: translateY(-14px) scale(1.02); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    .character.sad .char-bob { animation: sadDip 1.1s ease-in-out; }
+    @keyframes sadDip {
+      0%, 100% { transform: translateY(0) rotate(0); }
+      40%      { transform: translateY(5px) rotate(-5deg); }
+    }
+
+    .pet-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; }
+    .pet-glow {
+      position: absolute; inset: -14%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,.92) 34%, rgba(255,255,255,0) 72%);
+    }
+    .pet {
+      position: relative; z-index: 1;
+      width: 100%; height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 10px rgba(30,70,70,.24));
+    }
+    .pet-shadow {
+      width: 72%; height: 12px; margin-top: -2px;
+      border-radius: 50%;
+      background: rgba(24,80,60,.22);
+      filter: blur(3px);
+    }
+    /* Милые аксессуары поверх 3D-превью */
+    .bow { position: absolute; z-index: 2; top: 8%; right: 4%; width: 30%; height: auto; pointer-events: none;
+           filter: drop-shadow(0 2px 2px rgba(120,20,60,.3)); }
+    .collar { position: absolute; z-index: 2; bottom: 14%; left: 12%; width: 76%; height: auto; pointer-events: none; }
+
+    /* Реплика Эльвины при ошибке */
+    .speech-bubble {
+      position: absolute;
+      z-index: 8;
+      top: 0;
+      left: max(6px, calc(50% - var(--sep) - 34px));
+      width: min(290px, 82vw);
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 12px;
+      border-radius: 18px 18px 18px 4px;
+      background: #fff9db;
+      border: 3px solid #ffcc00;
+      box-shadow: 0 5px 0 #e0a800, 0 10px 18px rgba(40,80,90,.2);
+      font-size: clamp(12px, 1.8vw, 15px);
+      font-weight: 900;
+      line-height: 1.25;
+      color: #7b3d00;
+      opacity: 0;
+      transform: translateY(10px) scale(.92);
+      pointer-events: none;
+      transition: opacity .22s ease, transform .3s cubic-bezier(.2,1.6,.4,1);
+    }
+    .speech-bubble.show { opacity: 1; transform: translateY(0) scale(1); }
+    .speech-bubble img {
+      flex: 0 0 auto; width: clamp(32px, 5vw, 42px); height: clamp(32px, 5vw, 42px);
+      object-fit: contain;
+    }
+
+    /* Слой летающих сердечек */
+    .heart-layer { position: absolute; inset: 0; z-index: 7; pointer-events: none; overflow: visible; }
+    .fly-heart {
+      position: absolute;
+      width: var(--size, 40px); height: var(--size, 40px);
+      background: var(--emote-heart) center / contain no-repeat;
+      filter: drop-shadow(0 3px 5px rgba(190,20,80,.28));
+      animation: floatUp var(--dur, 1.5s) ease-out forwards;
+    }
+    @keyframes floatUp {
+      0%   { transform: translate(0, 0) scale(.35) rotate(-14deg); opacity: 0; }
+      18%  { opacity: 1; }
+      100% { transform: translate(var(--dx, 0px), var(--dy, -110px)) scale(1.15) rotate(var(--rot, 18deg)); opacity: 0; }
+    }
+    .firework-heart {
+      position: absolute;
+      width: var(--size, 34px); height: var(--size, 34px);
+      background: var(--emote-heart) center / contain no-repeat;
+      filter: drop-shadow(0 3px 6px rgba(190,20,80,.3));
+      animation: fireworkFly var(--dur, 1.7s) cubic-bezier(.15,.7,.35,1) forwards;
+    }
+    @keyframes fireworkFly {
+      0%   { transform: translate(0, 0) scale(.2) rotate(0deg); opacity: 1; }
+      55%  { opacity: 1; }
+      100% { transform: translate(var(--dx, 0px), var(--dy, -150px)) scale(1.25) rotate(var(--rot, 40deg)); opacity: 0; }
+    }
+
+    /* ============ НИЖНЯЯ ПАНЕЛЬ ВИКТОРИНЫ ============ */
+    .panel {
+      position: relative; z-index: 6;
+      flex: 0 0 auto;
+      width: min(680px, 96vw);
+      padding: 2px 12px 6px;
+      border-style: solid; border-width: 16px;
+      border-image-source: var(--panel-blue);
+      border-image-slice: 28 fill;
+      border-image-width: 16px;
+      border-image-repeat: stretch;
+      filter: drop-shadow(0 12px 20px rgba(24,83,110,.24));
+    }
+    .panel-inner { width: 100%; display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1vh, 10px); }
+
+    .question {
+      margin: 0;
+      text-align: center;
+      font-size: clamp(16px, 2.7vw, 24px);
+      font-weight: 900;
+      line-height: 1.2;
+      color: #12425d;
+    }
+    .options { width: 100%; display: flex; flex-direction: column; gap: clamp(6px, 1vh, 10px); }
+
+    .kenney-btn {
+      appearance: none;
+      position: relative;
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 100%;
+      min-height: clamp(44px, 6.8vh, 56px);
+      padding: 7px 16px;
+      border-style: solid; border-width: 14px;
+      border-image-source: var(--ui-blue);
+      border-image-slice: 24 fill;
+      border-image-width: 14px;
+      border-image-repeat: stretch;
+      background: transparent;
+      color: #0d3d59;
+      font-family: var(--font);
+      font-size: clamp(14px, 2.1vw, 19px);
+      font-weight: 900;
+      line-height: 1.15;
+      text-align: center;
+      text-shadow: 0 1px 0 rgba(255,255,255,.6);
+      cursor: pointer;
+      transition: transform .14s ease, filter .14s ease;
+    }
+    .kenney-btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.06); }
+    .kenney-btn:active:not(:disabled) { transform: translateY(2px); filter: brightness(.97); }
+    .kenney-btn:focus-visible { outline: 3px solid #ffcc00; outline-offset: 3px; }
+    .kenney-btn.yellow { border-image-source: var(--ui-yellow); color: #6b3b00; text-shadow: 0 1px 0 rgba(255,255,255,.7); }
+    .kenney-btn.green  { border-image-source: var(--ui-green);  color: #fff; text-shadow: 0 2px 3px rgba(0,85,50,.5); }
+    .kenney-btn.red    { border-image-source: var(--ui-red);    color: #fff; text-shadow: 0 2px 3px rgba(110,0,25,.5); }
+    .kenney-btn:disabled { cursor: default; }
+
+    .kenney-btn.shake { animation: shake .45s cubic-bezier(.36,.07,.19,.97); }
+    @keyframes shake {
+      10%, 90% { transform: translateX(-2px); }
+      20%, 80% { transform: translateX(4px); }
+      30%, 50%, 70% { transform: translateX(-6px); }
+      40%, 60% { transform: translateX(6px); }
+    }
+
+    .next-row { width: 100%; height: clamp(42px, 6.4vh, 54px); display: flex; justify-content: center; }
+    .next-row .kenney-btn { width: min(260px, 70%); }
+    .next-row .kenney-btn.invisible { visibility: hidden; pointer-events: none; }
+
+    .intro {
+      margin: 0; text-align: center;
+      font-size: clamp(14px, 2vw, 18px); font-weight: 800; color: #36627a;
+    }
+
+    /* ============ ФИНАЛЬНАЯ КАРТОЧКА ============ */
+    .final-top {
+      display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2vw, 16px);
+      width: 100%;
+    }
+    .final-emote {
+      flex: 0 0 auto;
+      width: clamp(48px, 8vw, 74px); height: clamp(48px, 8vw, 74px);
+      object-fit: contain;
+      filter: drop-shadow(0 4px 6px rgba(25,70,90,.2));
+      animation: emoteBob 2.4s ease-in-out infinite;
+    }
+    @keyframes emoteBob {
+      0%, 100% { transform: translateY(0) rotate(-4deg); }
+      50%      { transform: translateY(-6px) rotate(4deg); }
+    }
+    .final-result {
+      font-size: clamp(24px, 4.6vw, 40px);
+      font-weight: 900;
+      line-height: 1.1;
+      color: #123e58;
+    }
+    .final-message {
+      margin: 0;
+      text-align: center;
+      font-size: clamp(15px, 2.5vw, 22px);
+      font-weight: 900;
+      line-height: 1.25;
+      color: #b83a6b;
+    }
+    .final-view .kenney-btn { width: min(300px, 80%); }
+
+    /* ============ АДАПТИВНОСТЬ ============ */
+    @media (max-width: 480px) {
+      :root { --pet-size: clamp(88px, 25vw, 118px); }
+      .panel { padding: 0 8px 4px; border-width: 13px; }
+      .speech-bubble { top: -4px; padding: 6px 9px; gap: 5px; }
+      .emote-anchor { top: -44px; width: 44px; height: 44px; }
+      .title-card h1 { font-size: 19px; }
+      .title-heart { width: 30px; height: 30px; top: -14px; right: -8px; }
+    }
+    @media (max-height: 660px) {
+      :root { --pet-size: clamp(80px, 14vw, 122px); }
+      #app { padding: 6px 8px; }
+      .progress-track { height: 10px; }
+      .kenney-btn { min-height: 40px; font-size: 14px; border-width: 12px; }
+      .next-row { height: 40px; }
+      .panel { border-width: 13px; }
+      .title-card h1 { font-size: clamp(17px, 3vw, 24px); }
+      .final-result { font-size: clamp(21px, 3.8vw, 30px); }
+      .final-message { font-size: clamp(14px, 2.2vw, 18px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cloud, .bg-sun, .char-bob, .title-heart, .final-emote { animation: none; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- Многослойный фон из kenney_background-elements -->
+  <div class="bg" aria-hidden="true">
+    <div class="bg-scene"></div>
+    <div class="bg-wash"></div>
+    <div class="bg-sun"></div>
+    <img class="cloud c1" src="PNG/cloud5.png" alt="">
+    <img class="cloud c2" src="PNG/cloud1.png" alt="">
+    <img class="cloud c3" src="PNG/cloud3.png" alt="">
+  </div>
+
+  <!-- Верхняя часть: счётчик / заголовок -->
+  <header class="hud">
+    <div class="progress-wrap hidden" id="progressWrap">
+      <div class="progress-pill">
+        <img src="kenney_emotes-pack/PNG/Vector/Style 8/emote_heart.png" alt="">
+        <span id="progressLabel">Вопрос 1 из 6</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <div class="title-card" id="titleCard">
+      <div class="title-heart" aria-hidden="true"></div>
+      <h1>Насколько хорошо Максим знает Эльвину?</h1>
+    </div>
+  </header>
+
+  <!-- Сцена: Эльвина слева, Максим справа -->
+  <main class="stage" id="stage">
+    <div class="ground-shadow" aria-hidden="true"></div>
+    <div class="heart-layer" id="heartLayer" aria-hidden="true"></div>
+
+    <div class="speech-bubble" id="speechBubble" role="status" aria-live="polite">
+      <img id="bubbleEmote" src="kenney_emotes-pack/PNG/Vector/Style 1/emote_faceSad.png" alt="">
+      <span>Не говори так, не говори так! Попробуй ещё раз 😉</span>
+    </div>
+
+    <div class="character elvira" id="elvira">
+      <div class="emote-anchor" id="elviraEmote" aria-hidden="true"></div>
+      <div class="name-plate">Эльвина</div>
+      <div class="char-bob">
+        <div class="char-jump" id="elviraJump">
+          <div class="pet-wrap">
+            <div class="pet-glow"></div>
+            <img class="pet" src="kenney_cube-pets_3.0/Previews/animal-bunny.png" alt="Эльвина — кубический зайчик">
+            <svg class="bow" viewBox="0 0 64 44" aria-hidden="true">
+              <path d="M31 22 C22 6, 6 4, 5 15 C4 26, 20 28, 31 24 C42 28, 58 26, 57 15 C56 4, 40 6, 31 22 Z" fill="#ff6f9c" stroke="#c8386c" stroke-width="3"/>
+              <circle cx="31" cy="23" r="6" fill="#ffd1e0" stroke="#c8386c" stroke-width="2.5"/>
+            </svg>
+          </div>
+          <div class="pet-shadow"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="character maxim" id="maxim">
+      <div class="emote-anchor" id="maximEmote" aria-hidden="true"></div>
+      <div class="name-plate">Максим</div>
+      <div class="char-bob">
+        <div class="char-jump" id="maximJump">
+          <div class="pet-wrap">
+            <div class="pet-glow"></div>
+            <img class="pet" src="kenney_cube-pets_3.0/Previews/animal-dog.png" alt="Максим — кубический пёсик">
+            <svg class="collar" viewBox="0 0 100 24" aria-hidden="true">
+              <path d="M4 4 Q50 20 96 4 L94 14 Q50 30 6 14 Z" fill="#2b9fe0" stroke="#146a9c" stroke-width="2.5"/>
+              <circle cx="50" cy="18" r="6" fill="#ffd23f" stroke="#c98b00" stroke-width="2"/>
+            </svg>
+          </div>
+          <div class="pet-shadow"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Нижняя панель: старт / вопрос / финал -->
+  <section class="panel" id="panel" aria-live="polite">
+    <div class="panel-inner" id="startView">
+      <p class="intro">6 вопросов, чтобы проверить, насколько Максим знает свою Эльвину 💕</p>
+      <button class="kenney-btn yellow" id="startBtn" type="button">Погнали!</button>
+    </div>
+
+    <div class="panel-inner quiz-view hidden" id="quizView">
+      <h2 class="question" id="questionText"></h2>
+      <div class="options" id="options"></div>
+      <div class="next-row">
+        <button class="kenney-btn yellow invisible" id="nextBtn" type="button">Дальше →</button>
+      </div>
+    </div>
+
+    <div class="panel-inner final-view hidden" id="finalView">
+      <div class="final-top">
+        <img class="final-emote" id="finalEmote" src="kenney_emotes-pack/PNG/Vector/Style 1/emote_heart.png" alt="">
+        <div class="final-result" id="finalResult">Твой результат: 0%</div>
+      </div>
+      <p class="final-message" id="finalMessage"></p>
+      <button class="kenney-btn yellow" id="replayBtn" type="button">Сыграть ещё раз</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const EMOTES = {
+    heart:  'kenney_emotes-pack/PNG/Vector/Style 8/emote_heart.png',
+    heartCard: 'kenney_emotes-pack/PNG/Vector/Style 1/emote_heart.png',
+    sad:    'kenney_emotes-pack/PNG/Vector/Style 1/emote_faceSad.png',
+    angry:  'kenney_emotes-pack/PNG/Vector/Style 1/emote_faceAngry.png',
+    think:  'kenney_emotes-pack/PNG/Vector/Style 1/emote_dots2.png'
+  };
+
+  const QUESTIONS = [
+    {
+      text: 'Какой мой самый любимый бургер?',
+      options: ['Биг Спешл', 'Чизбургер', 'Чикен Премьер'],
+      correct: 0
+    },
+    {
+      text: 'Кто из нас двоих спит больше?',
+      options: ['Конечно Максим', 'Эльвина', 'Мы вообще не спим'],
+      correct: 0
+    },
+    {
+      text: 'Куда мы больше всего любим ходить покушать вдвоём?',
+      options: ['Вкусно — и точка', 'В мишленовский ресторан', 'В школьную столовку'],
+      correct: 0
+    },
+    {
+      text: 'Какое моё любимое число?',
+      options: ['67', '13', '100'],
+      correct: 0
+    },
+    {
+      text: 'Кто любит пердеть?',
+      options: ['Максим', 'Эльвина', 'Оба пердуны'],
+      correct: 2
+    },
+    {
+      text: 'Когда ты побреешь жопу?',
+      options: ['После дембеля', 'Никогда', 'Ты достала'],
+      correct: 1
+    }
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    app: $('app'), stage: $('stage'), heartLayer: $('heartLayer'),
+    progressWrap: $('progressWrap'), progressLabel: $('progressLabel'), progressFill: $('progressFill'),
+    titleCard: $('titleCard'),
+    elvira: $('elvira'), maxim: $('maxim'),
+    elviraJump: $('elviraJump'), maximJump: $('maximJump'),
+    elviraEmote: $('elviraEmote'), maximEmote: $('maximEmote'),
+    speechBubble: $('speechBubble'), bubbleEmote: $('bubbleEmote'),
+    startView: $('startView'), quizView: $('quizView'), finalView: $('finalView'),
+    startBtn: $('startBtn'), nextBtn: $('nextBtn'), replayBtn: $('replayBtn'),
+    questionText: $('questionText'), options: $('options'),
+    finalEmote: $('finalEmote'), finalResult: $('finalResult'), finalMessage: $('finalMessage')
+  };
+
+  let questionIndex = 0;
+  let firstTryScore = 0;       // правильно с первой попытки
+  let clearedCount = 0;        // всего пройдено вопросов (для сближения героев)
+  let hadMistake = false;      // была ли ошибка в текущем вопросе
+  let wrongTries = 0;          // для смены смайлика Эльвины
+  let locked = false;
+  let advanceTimer = null;
+  let bubbleTimer = null;
+  let fireworksInterval = null;
+
+  const restartAnim = (node, className) => {
+    node.classList.remove(className);
+    void node.offsetWidth; // перезапуск CSS-анимации
+    node.classList.add(className);
+  };
+
+  function setCloseness(value) {
+    el.stage.style.setProperty('--closeness', String(Math.max(0, Math.min(1, value))));
+  }
+
+  function clearTimers() {
+    if (advanceTimer) { clearTimeout(advanceTimer); advanceTimer = null; }
+    if (bubbleTimer) { clearTimeout(bubbleTimer); bubbleTimer = null; }
+    if (fireworksInterval) { clearInterval(fireworksInterval); fireworksInterval = null; }
+  }
+
+  function hideBubble() {
+    el.speechBubble.classList.remove('show');
+    el.speechBubble.setAttribute('aria-hidden', 'true');
+  }
+
+  function showEmote(anchorNode, imageSrc) {
+    anchorNode.style.backgroundImage = `url('${imageSrc}')`;
+    anchorNode.classList.remove('show');
+    void anchorNode.offsetWidth;
+    anchorNode.classList.add('show');
+  }
+
+  function spawnFloatingHeart(xRatio, yRatio, size, dx, dy, dur) {
+    const heart = document.createElement('div');
+    heart.className = 'fly-heart';
+    heart.style.left = (xRatio * 100) + '%';
+    heart.style.top = (yRatio * 100) + '%';
+    heart.style.setProperty('--size', size + 'px');
+    heart.style.setProperty('--dx', dx + 'px');
+    heart.style.setProperty('--dy', dy + 'px');
+    heart.style.setProperty('--rot', (Math.random() * 60 - 30) + 'deg');
+    heart.style.setProperty('--dur', dur + 's');
+    el.heartLayer.appendChild(heart);
+    heart.addEventListener('animationend', () => heart.remove(), { once: true });
+  }
+
+  function celebrateHearts() {
+    for (let i = 0; i < 6; i++) {
+      setTimeout(() => {
+        const fromCenter = i % 2 === 0 ? 0.46 : 0.54;
+        spawnFloatingHeart(
+          fromCenter + (Math.random() * 0.06 - 0.03),
+          0.52 + Math.random() * 0.12,
+          28 + Math.random() * 20,
+          Math.random() * 90 - 45,
+          -(90 + Math.random() * 90),
+          1.2 + Math.random() * 0.6
+        );
+      }, i * 90);
+    }
+  }
+
+  function startFireworks() {
+    if (fireworksInterval) clearInterval(fireworksInterval);
+    const burst = () => {
+      const count = 4;
+      for (let i = 0; i < count; i++) {
+        const heart = document.createElement('div');
+        heart.className = 'firework-heart';
+        heart.style.left = (28 + Math.random() * 44) + '%';
+        heart.style.top = (35 + Math.random() * 40) + '%';
+        heart.style.setProperty('--size', (24 + Math.random() * 24) + 'px');
+        heart.style.setProperty('--dx', (Math.random() * 220 - 110) + 'px');
+        heart.style.setProperty('--dy', -(90 + Math.random() * 160) + 'px');
+        heart.style.setProperty('--rot', (Math.random() * 100 - 50) + 'deg');
+        heart.style.setProperty('--dur', (1.3 + Math.random() * 0.9) + 's');
+        el.heartLayer.appendChild(heart);
+        heart.addEventListener('animationend', () => heart.remove(), { once: true });
+      }
+    };
+    burst();
+    fireworksInterval = setInterval(burst, 750);
+  }
+
+  function showView(view) {
+    el.startView.classList.toggle('hidden', view !== 'start');
+    el.quizView.classList.toggle('hidden', view !== 'quiz');
+    el.finalView.classList.toggle('hidden', view !== 'final');
+    el.titleCard.classList.toggle('hidden', view !== 'start');
+    el.progressWrap.classList.toggle('hidden', view !== 'quiz');
+  }
+
+  function showStart() {
+    clearTimers();
+    hideBubble();
+    el.heartLayer.innerHTML = '';
+    el.elviraEmote.classList.remove('show');
+    el.maximEmote.classList.remove('show');
+    el.elvira.classList.remove('sad');
+    el.maxim.classList.remove('sad');
+    questionIndex = 0;
+    firstTryScore = 0;
+    clearedCount = 0;
+    hadMistake = false;
+    wrongTries = 0;
+    locked = false;
+    setCloseness(0);
+    showView('start');
+  }
+
+  function renderQuestion() {
+    const item = QUESTIONS[questionIndex];
+    locked = false;
+    hadMistake = false;
+    wrongTries = 0;
+    hideBubble();
+
+    el.progressLabel.textContent = `Вопрос ${questionIndex + 1} из ${QUESTIONS.length}`;
+    el.progressFill.style.width = (questionIndex / QUESTIONS.length * 100) + '%';
+    el.questionText.textContent = item.text;
+
+    el.options.innerHTML = '';
+    item.options.forEach((text, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'kenney-btn';
+      btn.textContent = text;
+      btn.dataset.index = String(idx);
+      btn.addEventListener('click', () => handleAnswer(idx, btn));
+      el.options.appendChild(btn);
+    });
+
+    el.nextBtn.textContent = questionIndex === QUESTIONS.length - 1 ? 'Результат!' : 'Дальше →';
+    el.nextBtn.classList.add('invisible');
+    el.nextBtn.disabled = true;
+    showView('quiz');
+  }
+
+  function handleAnswer(chosenIndex, btn) {
+    if (locked || btn.disabled) return;
+
+    const item = QUESTIONS[questionIndex];
+    const isCorrect = chosenIndex === item.correct;
+
+    if (isCorrect) {
+      locked = true;
+      btn.classList.add('green');
+      btn.disabled = true;
+      Array.from(el.options.children).forEach(b => { b.disabled = true; });
+
+      if (!hadMistake) firstTryScore++;
+      clearedCount++;
+      setCloseness(clearedCount / QUESTIONS.length);
+      el.progressFill.style.width = ((questionIndex + 1) / QUESTIONS.length * 100) + '%';
+
+      restartAnim(el.elviraJump, 'jump');
+      restartAnim(el.maximJump, 'jump');
+      showEmote(el.elviraEmote, EMOTES.heartCard);
+      showEmote(el.maximEmote, EMOTES.heartCard);
+      celebrateHearts();
+      hideBubble();
+
+      el.nextBtn.disabled = false;
+      el.nextBtn.classList.remove('invisible');
+      advanceTimer = setTimeout(nextStep, 1200);
+    } else {
+      hadMistake = true;
+      wrongTries++;
+      btn.classList.add('red');
+      restartAnim(btn, 'shake');
+      btn.disabled = true;
+
+      if (bubbleTimer) clearTimeout(bubbleTimer);
+      el.bubbleEmote.src = (wrongTries % 2 === 1) ? EMOTES.sad : EMOTES.angry;
+      showEmote(el.elviraEmote, (wrongTries % 2 === 1) ? EMOTES.sad : EMOTES.angry);
+      restartAnim(el.elvira, 'sad');
+      el.speechBubble.removeAttribute('aria-hidden');
+      el.speechBubble.classList.add('show');
+      bubbleTimer = setTimeout(hideBubble, 3200);
+    }
+  }
+
+  function nextStep() {
+    if (advanceTimer) { clearTimeout(advanceTimer); advanceTimer = null; }
+    questionIndex++;
+    if (questionIndex < QUESTIONS.length) {
+      renderQuestion();
+    } else {
+      showFinal();
+    }
+  }
+
+  function showFinal() {
+    clearTimers();
+    hideBubble();
+    el.elviraEmote.classList.remove('show');
+    el.maximEmote.classList.remove('show');
+    el.elvira.classList.remove('sad');
+    el.maxim.classList.remove('sad');
+
+    const percent = Math.round((firstTryScore / QUESTIONS.length) * 100);
+    el.progressFill.style.width = '100%';
+    el.finalResult.textContent = `Твой результат: ${percent}%`;
+
+    if (percent < 50) {
+      setCloseness(0);                    // далеко друг от друга
+      el.finalEmote.src = EMOTES.sad;
+      el.finalMessage.textContent = 'ты што меня вапшеее не знаешь';
+    } else if (percent < 80) {
+      setCloseness(0.5);                  // среднее расстояние
+      el.finalEmote.src = EMOTES.think;
+      el.finalMessage.textContent = 'эммм могло быть и лучше';
+    } else {
+      setCloseness(1);                    // вплотную в центре
+      el.finalEmote.src = EMOTES.heartCard;
+      el.finalMessage.textContent = 'ураааааа ты классный мужик молодец тупо машина могнул все';
+      showEmote(el.elviraEmote, EMOTES.heartCard);
+      showEmote(el.maximEmote, EMOTES.heartCard);
+      startFireworks();
+    }
+
+    showView('final');
+  }
+
+  el.startBtn.addEventListener('click', () => {
+    questionIndex = 0;
+    firstTryScore = 0;
+    clearedCount = 0;
+    setCloseness(0);
+    renderQuestion();
+  });
+  el.nextBtn.addEventListener('click', () => { if (!el.nextBtn.disabled) nextStep(); });
+  el.replayBtn.addEventListener('click', showStart);
+
+  // Клавиши 1 / 2 / 3 для быстрого ответа с клавиатуры
+  document.addEventListener('keydown', (e) => {
+    if (el.quizView.classList.contains('hidden') || locked) return;
+    const idx = ['1', '2', '3'].indexOf(e.key);
+    if (idx !== -1 && el.options.children[idx]) {
+      el.options.children[idx].click();
+    }
+    if (e.key === 'Enter' && !el.nextBtn.disabled) {
+      el.nextBtn.click();
+    }
+  });
+
+  showStart();
+})();
+</script>
+</body>
+</html>
